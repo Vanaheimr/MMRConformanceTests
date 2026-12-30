@@ -10,7 +10,7 @@ Cross-implementation conformance test suite, formal wire-format specification ([
 | **C# / .NET 11** | [Vanaheimr/MerkleMountainRange.NET](https://github.com/Vanaheimr/MerkleMountainRange.NET) | .NET 11 (`ECDsa`, native `MLDsa`/`SlhDsa`, BouncyCastle 2.7, `System.Security.Cryptography.Pkcs`, `VHRHYB01` hybrids) |
 | **TypeScript** | [Vanaheimr/MerkleMountainRange.TS](https://github.com/Vanaheimr/MerkleMountainRange.TS) | Node.js 24.11+ & zero-dep Browser ESM / pure-TS `@noble/*` (`@noble/hashes`, `@noble/curves`, `@noble/post-quantum` — ECDSA, EdDSA, ML-DSA, SLH-DSA, `VHRHYB01` hybrids, pure-TS X.509/CMS) |
 | **Rust** | [Vanaheimr/MerkleMountainRange.RS](https://github.com/Vanaheimr/MerkleMountainRange.RS) | Rust 2024, 0 `unsafe` (`p256`/`p384`/`p521`, `ed25519-dalek`, `ed448-goldilocks-plus`, `ml-dsa`, pure-Rust FIPS 205 SLH-DSA, `VHRHYB01` hybrids) |
-| **Browser WebApp** | [Vanaheimr/MMRValidator](https://github.com/Vanaheimr/MMRValidator) | Static client-side validator (`apps/MMRValidator`) built on `@vanaheimr/mmr/browser` for `VHRPRF01` proofs, `VHRSGN01` / `VHRHYB01` snapshots, RFC 3161/4998 ERS, and `SecureLog` inspection |
+| **Browser WebApp** | [Vanaheimr/MMRValidator](https://github.com/Vanaheimr/MMRValidator) ([Live](https://vanaheimr.github.io/MMRValidator/)) | Static client-side validator (`apps/MMRValidator`) running `@vanaheimr/mmr/browser` + independent **Rust/WASM (`wasm32`) Second Opinion** for `VHRPRF01` proofs, `VHRSGN01`/`VHRHYB01` snapshots (with color-coded hexdump), RFC 3161/4998 ERS, `SecureLog` inspection, and `.mmrbundle` ZIP archives |
 
 ## Documentation & Specifications
 
