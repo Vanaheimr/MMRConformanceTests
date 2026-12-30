@@ -1,0 +1,18 @@
+{
+  "name": "@vanaheimr/mmr-conformance-tests",
+  "version": "1.0.0",
+  "description": "Cross-implementation conformance tests, golden binary test vectors, external-tool interoperability tests, and benchmarks for Merkle Mountain Range (.NET, TypeScript, Rust).",
+  "license": "Apache-2.0",
+  "author": "GraphDefined GmbH",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build-all": "node scripts/build-all.mjs",
+    "generate-vectors": "node scripts/generate-vectors.mjs",
+    "test": "node --test suite/*.test.mjs",
+    "bench": "node suite/benchmarks.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

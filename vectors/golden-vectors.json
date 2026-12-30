@@ -1,0 +1,515 @@
+{
+  "schemaVersion": 1,
+  "description": "Frozen deterministic golden test vectors for Vanaheimr Merkle Mountain Range conformance testing.",
+  "positionMath": {
+    "heights": [
+      {
+        "position": 1,
+        "height": 0
+      },
+      {
+        "position": 2,
+        "height": 0
+      },
+      {
+        "position": 3,
+        "height": 1
+      },
+      {
+        "position": 4,
+        "height": 0
+      },
+      {
+        "position": 5,
+        "height": 0
+      },
+      {
+        "position": 6,
+        "height": 1
+      },
+      {
+        "position": 7,
+        "height": 2
+      },
+      {
+        "position": 8,
+        "height": 0
+      },
+      {
+        "position": 9,
+        "height": 0
+      },
+      {
+        "position": 10,
+        "height": 1
+      },
+      {
+        "position": 11,
+        "height": 0
+      },
+      {
+        "position": 12,
+        "height": 0
+      },
+      {
+        "position": 13,
+        "height": 1
+      },
+      {
+        "position": 14,
+        "height": 2
+      },
+      {
+        "position": 15,
+        "height": 3
+      },
+      {
+        "position": 22,
+        "height": 2
+      },
+      {
+        "position": 31,
+        "height": 4
+      },
+      {
+        "position": 32,
+        "height": 0
+      },
+      {
+        "position": 63,
+        "height": 5
+      }
+    ],
+    "leafCountToSize": [
+      {
+        "leafCount": 0,
+        "mmrSize": 0,
+        "peaks": []
+      },
+      {
+        "leafCount": 1,
+        "mmrSize": 1,
+        "peaks": [
+          1
+        ]
+      },
+      {
+        "leafCount": 2,
+        "mmrSize": 3,
+        "peaks": [
+          3
+        ]
+      },
+      {
+        "leafCount": 3,
+        "mmrSize": 4,
+        "peaks": [
+          3,
+          4
+        ]
+      },
+      {
+        "leafCount": 4,
+        "mmrSize": 7,
+        "peaks": [
+          7
+        ]
+      },
+      {
+        "leafCount": 5,
+        "mmrSize": 8,
+        "peaks": [
+          7,
+          8
+        ]
+      },
+      {
+        "leafCount": 6,
+        "mmrSize": 10,
+        "peaks": [
+          7,
+          10
+        ]
+      },
+      {
+        "leafCount": 7,
+        "mmrSize": 11,
+        "peaks": [
+          7,
+          10,
+          11
+        ]
+      },
+      {
+        "leafCount": 8,
+        "mmrSize": 15,
+        "peaks": [
+          15
+        ]
+      },
+      {
+        "leafCount": 15,
+        "mmrSize": 26,
+        "peaks": [
+          15,
+          22,
+          25,
+          26
+        ]
+      },
+      {
+        "leafCount": 16,
+        "mmrSize": 31,
+        "peaks": [
+          31
+        ]
+      },
+      {
+        "leafCount": 17,
+        "mmrSize": 32,
+        "peaks": [
+          31,
+          32
+        ]
+      },
+      {
+        "leafCount": 23,
+        "mmrSize": 42,
+        "peaks": [
+          31,
+          38,
+          41,
+          42
+        ]
+      },
+      {
+        "leafCount": 64,
+        "mmrSize": 127,
+        "peaks": [
+          127
+        ]
+      },
+      {
+        "leafCount": 100,
+        "mmrSize": 197,
+        "peaks": [
+          127,
+          190,
+          197
+        ]
+      }
+    ],
+    "validSizes": [
+      {
+        "size": 0,
+        "isValid": true,
+        "largestValidAtOrBelow": 0
+      },
+      {
+        "size": 1,
+        "isValid": true,
+        "largestValidAtOrBelow": 1
+      },
+      {
+        "size": 2,
+        "isValid": false,
+        "largestValidAtOrBelow": 1
+      },
+      {
+        "size": 3,
+        "isValid": true,
+        "largestValidAtOrBelow": 3
+      },
+      {
+        "size": 4,
+        "isValid": true,
+        "largestValidAtOrBelow": 4
+      },
+      {
+        "size": 5,
+        "isValid": false,
+        "largestValidAtOrBelow": 4
+      },
+      {
+        "size": 6,
+        "isValid": false,
+        "largestValidAtOrBelow": 4
+      },
+      {
+        "size": 7,
+        "isValid": true,
+        "largestValidAtOrBelow": 7
+      },
+      {
+        "size": 8,
+        "isValid": true,
+        "largestValidAtOrBelow": 8
+      },
+      {
+        "size": 9,
+        "isValid": false,
+        "largestValidAtOrBelow": 8
+      },
+      {
+        "size": 10,
+        "isValid": true,
+        "largestValidAtOrBelow": 10
+      },
+      {
+        "size": 11,
+        "isValid": true,
+        "largestValidAtOrBelow": 11
+      },
+      {
+        "size": 12,
+        "isValid": false,
+        "largestValidAtOrBelow": 11
+      },
+      {
+        "size": 13,
+        "isValid": false,
+        "largestValidAtOrBelow": 11
+      },
+      {
+        "size": 14,
+        "isValid": false,
+        "largestValidAtOrBelow": 11
+      },
+      {
+        "size": 15,
+        "isValid": true,
+        "largestValidAtOrBelow": 15
+      },
+      {
+        "size": 16,
+        "isValid": true,
+        "largestValidAtOrBelow": 16
+      },
+      {
+        "size": 17,
+        "isValid": false,
+        "largestValidAtOrBelow": 16
+      },
+      {
+        "size": 18,
+        "isValid": true,
+        "largestValidAtOrBelow": 18
+      },
+      {
+        "size": 19,
+        "isValid": true,
+        "largestValidAtOrBelow": 19
+      },
+      {
+        "size": 20,
+        "isValid": false,
+        "largestValidAtOrBelow": 19
+      },
+      {
+        "size": 21,
+        "isValid": false,
+        "largestValidAtOrBelow": 19
+      },
+      {
+        "size": 22,
+        "isValid": true,
+        "largestValidAtOrBelow": 22
+      },
+      {
+        "size": 23,
+        "isValid": true,
+        "largestValidAtOrBelow": 23
+      }
+    ]
+  },
+  "hashVectors": {
+    "leafPos1Hello": "36E3D433B8057E9DA50F8A44E7E305A8FB63D63E2721611D47C2D108628E9EBD",
+    "internalPos3": "192CD4B8BBC723D23355C3D2D0DEDA20322DACB8B42958FBD18EB8024467FB9C",
+    "bagSize11": "ACA2BA6BCFCD36E8F53C903635C0CBED3339955C3E2CE735597CAF563F42A1A7",
+    "rootEmpty": "DC4C8669DF128318C5790C414C870CC76C585268552851E78D3EE8604DBEC0E3",
+    "rootSize11": "EE695E4842BEB6BCFD2C2D367081D6AD9612DB887870564D249F5D48CAEE115C"
+  },
+  "mmrRoots": [
+    {
+      "leafCount": 0,
+      "mmrSize": 0,
+      "root": "DC4C8669DF128318C5790C414C870CC76C585268552851E78D3EE8604DBEC0E3"
+    },
+    {
+      "leafCount": 1,
+      "mmrSize": 1,
+      "leafPosition": 1,
+      "leafHash": "7BB7B2DF711996D6248904B27F93EBCA4CE66285E1426B05312633ACE6C42D8E",
+      "root": "0357A4F1636B10F5284AD2D88C0A05DB963A00460F54086935100BB5237D8864"
+    },
+    {
+      "leafCount": 2,
+      "mmrSize": 3,
+      "leafPosition": 2,
+      "leafHash": "843D5C606DA664997403B3CAB23714A59A6285BB06B54D48F5C20454D6F6B922",
+      "root": "97E4080A8F970E3CF625CC67DF6E790939DA5CB1E3E8B2EF36E6CFC4DF24C0C5"
+    },
+    {
+      "leafCount": 3,
+      "mmrSize": 4,
+      "leafPosition": 4,
+      "leafHash": "E34E2025A0AD26E339AC3161CE3E19975566F748F0C676E2E828929324BFC78A",
+      "root": "AC8B7A356E5BEAB5378450A159F1072E1CC494A528F17C406A7AF7FCCE737E0D"
+    },
+    {
+      "leafCount": 4,
+      "mmrSize": 7,
+      "leafPosition": 5,
+      "leafHash": "AA7ACF19CA6954267FD51E84CF14E528645CAC9FE7C878A30D58F3E8345E8F25",
+      "root": "402320A97D8C67A6BD4EF49758563B849A9D2AAF382799EAB0D3C029A006B4B3"
+    },
+    {
+      "leafCount": 5,
+      "mmrSize": 8,
+      "leafPosition": 8,
+      "leafHash": "5B650D967073E095424816D9EC36F4E7DBEF73BDDCD9B9DEBFAD5D29E861B904",
+      "root": "4250AD7499D234C5AB5906D14020AB9233E8239184C5D541DC3DA865F9707162"
+    },
+    {
+      "leafCount": 6,
+      "mmrSize": 10,
+      "leafPosition": 9,
+      "leafHash": "51C35BE7D90282C8A92292D706564E8607B616549008FAB9C775A026DFB04558",
+      "root": "9D3FB3A72BE9DE33BF8CA1F75926FF8DE798F65855A25A4384A7D100B15D6AE7"
+    },
+    {
+      "leafCount": 7,
+      "mmrSize": 11,
+      "leafPosition": 11,
+      "leafHash": "304DBF3F942036F68BA93F65C752FFDDA569BC5E62D9818AA9968FF1E8D17D76",
+      "root": "791B3A64340782B97C08DE95456F7F87C8B8BC583F965E0359A061934D641201"
+    },
+    {
+      "leafCount": 8,
+      "mmrSize": 15,
+      "leafPosition": 12,
+      "leafHash": "AF8C9B669263406D01E15858BF0DE2F1CA5A746A0A007D2318779B83675FDFB8",
+      "root": "DDA45A4A617194F50A11F60F7FBCB6DC2C4A6C1888D4A627EDBE38B574E744C1"
+    },
+    {
+      "leafCount": 9,
+      "mmrSize": 16,
+      "leafPosition": 16,
+      "leafHash": "76E5E1C9C9F03EB313A8BA13436E0488DCA291A9E3EC725FD9A4BC1129368AB3",
+      "root": "030AA551ED032F10DC10EBF386D2F30D3F30840086B00A0A18E0446348679C1A"
+    },
+    {
+      "leafCount": 10,
+      "mmrSize": 18,
+      "leafPosition": 17,
+      "leafHash": "801CB7B4B311589EC4626D8DD3C6DAD2497D6E15F159454B85074FE75D1CE10A",
+      "root": "BEE3C732B83884BE81ECCF80F4BAD71F4C530DFE34B177EEAE918E670522A023"
+    },
+    {
+      "leafCount": 11,
+      "mmrSize": 19,
+      "leafPosition": 19,
+      "leafHash": "9CB7D8000493E76C920083F08AED2C3699637CE648CF39A4E7654AA78F152DD5",
+      "root": "22E9CA57649ABAAE32F8B496A9DE74D7AA994D64A7571E08B0078CDA02F8F433"
+    },
+    {
+      "leafCount": 12,
+      "mmrSize": 22,
+      "leafPosition": 20,
+      "leafHash": "F84EDE8FFD2CBD465B186346F721DABAE97C9C71DA2BDE51EFAE146747A831C2",
+      "root": "2C0A6E3B9CC13AB922B103BA1E18D8DB74EED97C26F24AEABE165E21AABAB567"
+    },
+    {
+      "leafCount": 13,
+      "mmrSize": 23,
+      "leafPosition": 23,
+      "leafHash": "C10160819AD77396D52946C72FEBB51614F8EE12E9E1F764B54C9356A0AF073F",
+      "root": "457E4A0B01188B437C87D74F44177D9F1EB2345FB3E25E3AF5B7CC49F3EEADA4"
+    },
+    {
+      "leafCount": 14,
+      "mmrSize": 25,
+      "leafPosition": 24,
+      "leafHash": "E7719666D397DD33A4B3710EA29300C3526C25689641E4532832F7AD3F59EB36",
+      "root": "3A7F1BB15635DBF474B4A282F6FB574929F3ED47B2A58F202D24AD1B61FC9647"
+    },
+    {
+      "leafCount": 15,
+      "mmrSize": 26,
+      "leafPosition": 26,
+      "leafHash": "7449D77E5183AA00AB01EFD95DE8513878151EB28A6ADC128D366C41B46BA99F",
+      "root": "12970B8E5A3437AD98DBB93D31B2BA351006091EAC4BBBF3182FBCB582EB30EA"
+    },
+    {
+      "leafCount": 16,
+      "mmrSize": 31,
+      "leafPosition": 27,
+      "leafHash": "2D1BB40B9D8C87F2BBDE6712E9FD72DA7454DB0B656B4152A1B2EB5D16E39C37",
+      "root": "9B509DA7250EB2579AA483FEEA4506D5E2BA78418D79E68CADE094110280445F"
+    },
+    {
+      "leafCount": 17,
+      "mmrSize": 32,
+      "leafPosition": 32,
+      "leafHash": "585103EF83E528A3E032A84A3461769F10B1602D83ABE63EFCB5B83AA95FC1F9",
+      "root": "5742AD4CB84E1D2A92DE4BC73EBE58989893735FBAB2E878F0AFBD8DBA419B9A"
+    },
+    {
+      "leafCount": 18,
+      "mmrSize": 34,
+      "leafPosition": 33,
+      "leafHash": "E299516237071C3BB5448B426C2330BE329365A699C1E782DEB7791C7F328E32",
+      "root": "89465E7140327B0679221929553FD1C2171F4BA9832641684E25BF40D4391346"
+    },
+    {
+      "leafCount": 19,
+      "mmrSize": 35,
+      "leafPosition": 35,
+      "leafHash": "84E4B01D7CF591F3342BA6A7DE7D48861263F8A7618D9C1C2C0EDB58D3B277A2",
+      "root": "9B0CCDA1A44313DF28608B9E113AFD08E023BC9189970CD012C635A2C935BCA0"
+    },
+    {
+      "leafCount": 20,
+      "mmrSize": 38,
+      "leafPosition": 36,
+      "leafHash": "BACF66EBED9C9DA5DEB92705B15899E9847DB490F482FE05E5099ECB05439488",
+      "root": "F9D70C9298631D2F61C0E077642BC596116E684CF848F2FE353C9B907B6DBE57"
+    },
+    {
+      "leafCount": 21,
+      "mmrSize": 39,
+      "leafPosition": 39,
+      "leafHash": "F25571ABC3378B4E8BEF60F5D67F739DF840EF4676D3B361A7A1D4AB6181A624",
+      "root": "7FC48A73E490C461DB17B20AB5DEE0F9109AA06307B42D99BB11B49921E56DB7"
+    },
+    {
+      "leafCount": 22,
+      "mmrSize": 41,
+      "leafPosition": 40,
+      "leafHash": "22D791BE4B9638BB0C46E6B15DEF5B45FAD96D1E8B591CDEFB140E2738D4A8AD",
+      "root": "84FB6EE379402FC8747CF93DBF34BDFD81DDBAF2B33D7168311D9F2552170D58"
+    },
+    {
+      "leafCount": 23,
+      "mmrSize": 42,
+      "leafPosition": 42,
+      "leafHash": "AFCCF9073693CEF7ECDAB997D0C0055502013F809EC17E88242BA1B62F489D5E",
+      "root": "5716825E929B0EF7BEB77D22707D3A4B68AEDCDF49455E90C7D0247C434ACC6F"
+    }
+  ],
+  "secureLogVector": {
+    "entryCount": 5,
+    "mmrSize": 8,
+    "root": "334F1E8F7148CBC032AE25820377F579D1D9010ED7FF3C6E9B65547EE937F6F1",
+    "mmrDatHex": "5648524D4D523031000000010000002076AF089F6E7D61CD1F1C049202DD441D3D34C2881430D82DE0D0FAD84FDDB8CE1C5D46BC05C772C827B437F3E2AA4BC3FEA4BFD3BB05FB8A1F4B4CE4EAE655CF4EBC9CB6B735C91466A537CB45041332B91039EFCA9FC8E9CEC24162E3A7685A5ECEAF5317A7948A58F0D9EF3AE41160093F20CC6910F2C0338D0C832BD9DB306852EFDBC1359BEA03A35AB0743556FDF2B960EC0C1BEA4AAD091008EEA58CCACE0EC991C33E19593B9DD15A0EAC61DD9621BA5D84DD658D39983B42BB0935A77A06893CBA80E71186F6FB5DE7B70F6C29AA823725EB28F957514305D08FABFECE78CEF3853F24DBF03D5121E79ADACBFAAC859C1BFBE8B52B6123F3DE5A771A",
+    "logDatHex": "5648524C4F473031000000000000000000060A24181E40000000000E676F6C64656E2D656E7472792D3000060A24182D82400000000E676F6C64656E2D656E7472792D3100060A24183CC4800000000E676F6C64656E2D656E7472792D3200060A24184C06C00000000E676F6C64656E2D656E7472792D3300060A24185B49000000000E676F6C64656E2D656E7472792D34",
+    "logIdxHex": "0000000000000010000000000000002A0000000000000044000000000000005E0000000000000078",
+    "producersIdxHex": "000863702D616C70686100000000000000640000000000000000000763702D6265746100000000000000650000000000000001000863702D616C70686100000000000000660000000000000002000763702D6265746100000000000000670000000000000003000863702D616C70686100000000000000680000000000000004"
+  },
+  "wireFormats": {
+    "segmentGenesisAnchorHex": "564852534547303100000007000000000000001A000000000000000F00000020334F1E8F7148CBC032AE25820377F579D1D9010ED7FF3C6E9B65547EE937F6F1",
+    "snapshotRecordV2Hex": "564852534E415032000000000000000800000000000000050000000100000020334F1E8F7148CBC032AE25820377F579D1D9010ED7FF3C6E9B65547EE937F6F10000018BCFE5680000000010000102030405060708090A0B0C0D0E0F00000017676F6C64656E2D7369676E65724076616E616865696D720000005E00040007615F666972737400000005616C70686100086F70657261746F7200000011616C696365406F63612E6578616D706C650007756E69636F64650000000D4C61646573C3A4756C652D343200067A5F6C617374000000056F6D656761",
+    "signedSnapshotHex": "56485253474E3031000000D9564852534E415032000000000000000800000000000000050000000100000020334F1E8F7148CBC032AE25820377F579D1D9010ED7FF3C6E9B65547EE937F6F10000018BCFE5680000000010000102030405060708090A0B0C0D0E0F00000017676F6C64656E2D7369676E65724076616E616865696D720000005E00040007615F666972737400000005616C70686100086F70657261746F7200000011616C696365406F63612E6578616D706C650007756E69636F64650000000D4C61646573C3A4756C652D343200067A5F6C617374000000056F6D656761000000000000000B312E332E3130312E31313200000040CDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCD00000000",
+    "evidenceRecordDerHex": "305F020101301A300B0609608648016503040201300B0609608648016503040203303E30153013A00B06096086480165030402010404DEADBEEF30253023A00B0609608648016503040203A20E300C0404010203040404050607080404CAFEBABE"
+  }
+}
