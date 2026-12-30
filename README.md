@@ -8,7 +8,7 @@ Cross-implementation conformance test suite, frozen binary golden test vectors, 
 | Implementation | Repository | Runtime / Crypto |
 |---|---|---|
 | **C# / .NET 11** | [Vanaheimr/MerkleMountainRange.NET](https://github.com/Vanaheimr/MerkleMountainRange.NET) | .NET 11 (`ECDsa`, native `MLDsa`/`SlhDsa`, BouncyCastle 2.7, `System.Security.Cryptography.Pkcs`) |
-| **TypeScript** | [Vanaheimr/MerkleMountainRange.TS](https://github.com/Vanaheimr/MerkleMountainRange.TS) | Node.js 20+ / pure-TS `@noble/*` (`@noble/hashes`, `@noble/curves`, `@noble/post-quantum` — ECDSA, EdDSA, ML-DSA, SLH-DSA, pure-TS X.509/CMS) |
+| **TypeScript** | [Vanaheimr/MerkleMountainRange.TS](https://github.com/Vanaheimr/MerkleMountainRange.TS) | Node.js 24.11+ / pure-TS `@noble/*` (`@noble/hashes`, `@noble/curves`, `@noble/post-quantum` — ECDSA, EdDSA, ML-DSA, SLH-DSA, pure-TS X.509/CMS) |
 | **Rust** | [Vanaheimr/MerkleMountainRange.RS](https://github.com/Vanaheimr/MerkleMountainRange.RS) | Rust 2024 (`p256`/`p384`/`p521`, `ed25519-dalek`, `ed448-goldilocks-plus`, `ml-dsa`, pure-Rust FIPS 205 SLH-DSA) |
 
 ## Conformance Suites
