@@ -14,12 +14,13 @@ concurrency:
 
 jobs:
   nightly:
-    name: Nightly Conformance (${{ matrix.os }})
+    name: Nightly Conformance (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ ubuntu-latest, windows-latest, macos-latest ]
+        node: [ '24', '26' ]
 
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
@@ -37,10 +38,10 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - name: Setup Node.js 24
+      - name: Setup Node.js ${{ matrix.node }}
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: ${{ matrix.node }}
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
