@@ -1,0 +1,9 @@
+[submodule "libs/MerkleMountainRange.NET"]
+	path = libs/MerkleMountainRange.NET
+	url = https://github.com/Vanaheimr/MerkleMountainRange.NET.git
+[submodule "libs/MerkleMountainRange.TS"]
+	path = libs/MerkleMountainRange.TS
+	url = https://github.com/Vanaheimr/MerkleMountainRange.TS.git
+[submodule "libs/MerkleMountainRange.RS"]
+	path = libs/MerkleMountainRange.RS
+	url = https://github.com/Vanaheimr/MerkleMountainRange.RS.git
