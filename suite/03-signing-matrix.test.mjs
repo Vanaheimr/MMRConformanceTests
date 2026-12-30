@@ -143,4 +143,63 @@ describe("03 - Full N x N x 14 Cryptographic Signing & Verification Matrix", () 
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("cross-loads BouncyCastle RFC 9881/9909 PKCS#8 keys (ML-DSA both-format & SLH-DSA) across TS and Rust", () => {
+    const net = impls.find((i) => i.id === "net");
+    assert.ok(net, ".NET implementation required for BouncyCastle PKCS#8 interop test");
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mmr-conf-bc-pkcs8-"));
+    try {
+      const logDir = path.join(tmp, "log");
+      const log = SecureLog.open(logDir);
+      for (let i = 0; i < 4; i++) log.append(`bc-pqc-${i}`);
+      log.close();
+
+      for (const alg of ["ml-dsa-44", "ml-dsa-65", "ml-dsa-87", "slh-dsa-sha2-128f"]) {
+        const privPath = path.join(tmp, `${alg}-bc.pem`);
+        const pubPath = path.join(tmp, `${alg}-bc.pub.pem`);
+        net.runOk([
+          "keygen",
+          "--algorithm",
+          alg,
+          "--pqc-backend",
+          "bouncycastle",
+          "--out",
+          privPath,
+          "--pub",
+          pubPath,
+        ]);
+
+        for (const consumer of impls) {
+          const snapPath = path.join(tmp, `${alg}-bc-signed-by-${consumer.id}.snap`);
+          consumer.runOk([
+            "sign",
+            logDir,
+            "--algorithm",
+            alg,
+            "--key",
+            privPath,
+            "--out",
+            snapPath,
+          ]);
+          for (const verifier of impls) {
+            const res = verifier.runJson([
+              "verify-snapshot",
+              "--json",
+              snapPath,
+              "--public-key",
+              pubPath,
+            ]);
+            assert.equal(
+              res.status,
+              0,
+              `[bc-pkcs8 ${alg}] signed by ${consumer.id}, verified by ${verifier.id}: ${res.stderr}`,
+            );
+            assert.equal(res.json.Verified, true);
+          }
+        }
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
