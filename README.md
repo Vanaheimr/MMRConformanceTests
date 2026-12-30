@@ -1,8 +1,7 @@
-# MMR Conformance Tests
+# Merkle Mountain Range Conformance Tests
 
-[![Conformance CI](https://github.com/Vanaheimr/MMRConformanceTests/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/MMRConformanceTests/actions/workflows/ci.yml)
-[![Conformance Nightly](https://github.com/Vanaheimr/MMRConformanceTests/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/MMRConformanceTests/actions/workflows/nightly.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/Vanaheimr/MMRConformanceTests/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/MMRConformanceTests/actions/workflows/ci.yml)
+[![Nightly](https://github.com/Vanaheimr/MMRConformanceTests/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/MMRConformanceTests/actions/workflows/nightly.yml)
 
 Cross-implementation conformance test suite, frozen binary golden test vectors, external-tool interoperability checks, and comparative benchmarks for the Vanaheimr **Merkle Mountain Range (MMR)** implementations:
 
