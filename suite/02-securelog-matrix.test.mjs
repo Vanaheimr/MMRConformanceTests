@@ -303,4 +303,89 @@ describe("02 - SecureLog Wire Format, Read-Only Safety, N×N Append, Rotation & 
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("N×N cross-implementation CLI prove & verify-proof (inclusion, historical inclusion, consistency, tamper rejection)", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mmr-conf-proofs-"));
+    try {
+      const logDir = path.join(tmp, "log");
+      const log = SecureLog.open(logDir);
+      let snapAt5;
+      for (let i = 0; i < 12; i++) {
+        log.append(`proof-event-${i}`);
+        if (i === 4) snapAt5 = log.currentSnapshot();
+      }
+      const snapAt12 = log.currentSnapshot();
+      log.close();
+
+      const root5 = Buffer.from(snapAt5.root).toString("hex").toUpperCase();
+      const root12 = Buffer.from(snapAt12.root).toString("hex").toUpperCase();
+
+      for (const producer of impls) {
+        // 1) Current inclusion proof (leaf 7 at current size)
+        const incPath = path.join(tmp, `inc-${producer.id}.json`);
+        producer.runOk(["prove", logDir, "--leaf", "7", "--out", incPath]);
+
+        // 2) Historical inclusion proof (leaf 2 at historical size of 5 leaves)
+        const histPath = path.join(tmp, `hist-${producer.id}.json`);
+        producer.runOk([
+          "prove",
+          logDir,
+          "--leaf",
+          "2",
+          "--at-size",
+          String(snapAt5.mmrSize),
+          "--out",
+          histPath,
+        ]);
+
+        // 3) Consistency proof (size at 5 leaves -> current size at 12 leaves)
+        const consPath = path.join(tmp, `cons-${producer.id}.json`);
+        producer.runOk([
+          "prove",
+          logDir,
+          "--consistency",
+          "--from-size",
+          String(snapAt5.mmrSize),
+          "--to-size",
+          String(snapAt12.mmrSize),
+          "--out",
+          consPath,
+        ]);
+
+        // Every consumer verifies all 3 proofs completely offline!
+        for (const consumer of impls) {
+          const rInc = consumer.runJson(["verify-proof", incPath, "--root", root12, "--json"]);
+          assert.equal(rInc.status, 0, `[inc ${producer.id}->${consumer.id}] ${rInc.stderr}`);
+          assert.equal(rInc.json.Verified, true);
+          assert.equal(rInc.json.Type, "inclusion");
+          assert.equal(rInc.json.LeafIndex, 7);
+
+          const rHist = consumer.runJson(["verify-proof", histPath, "--root", root5, "--json"]);
+          assert.equal(rHist.status, 0, `[hist ${producer.id}->${consumer.id}] ${rHist.stderr}`);
+          assert.equal(rHist.json.Verified, true);
+          assert.equal(rHist.json.LeafIndex, 2);
+
+          const rCons = consumer.runJson([
+            "verify-proof",
+            consPath,
+            "--old-root",
+            root5,
+            "--new-root",
+            root12,
+            "--json",
+          ]);
+          assert.equal(rCons.status, 0, `[cons ${producer.id}->${consumer.id}] ${rCons.stderr}`);
+          assert.equal(rCons.json.Verified, true);
+          assert.equal(rCons.json.Type, "consistency");
+
+          // Negative check: wrong root MUST fail!
+          const rBad = consumer.runJson(["verify-proof", incPath, "--root", root5, "--json"]);
+          assert.equal(rBad.status, 1, `[bad-root ${producer.id}->${consumer.id}] should fail`);
+          assert.equal(rBad.json.Verified, false);
+        }
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

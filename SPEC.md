@@ -277,9 +277,57 @@ M' = ASCII("VHRHYB01")             (8 bytes)
   - `info <dir> [--json]` (read-only; fails if `<dir>` does not exist)
   - `verify <dir> [--recover] [--snapshot <file>] [--public-key <pem>] [--tsa-trust <pem>] [--signer-trust <pem>] [--check-revocation] [--json]` (read-only by default; `--recover` runs 3-file recovery before verifying)
   - `append <dir> --data <utf8> [--producer <id> --seq <int64>] [--json]`
+  - `prove <dir> --leaf <index> [--at-size <mmrSize>] [--out <proof.json>] [--json]` (read-only; generates an inclusion proof)
+  - `prove <dir> --consistency --from-size <oldSize> [--to-size <newSize>] [--out <proof.json>] [--json]` (read-only; generates an append-only consistency proof)
+  - `verify-proof <proof.json> [--root <hex>] [--old-root <hex>] [--new-root <hex>] [--json]` (offline verification without needing the log directory)
   - `verify-chain <root-dir> [--json]` (read-only `RotatingSecureLog` chain verification)
   - `keygen --algorithm <alg> --out <priv.pem> [--pub <pub.pem>] [--pqc-backend <auto|native|bouncycastle>]`
   - `sign <dir> --algorithm <alg> --key <priv.pem> --out <snap> [--cert <cert.pem>] [--signer-id <id>] [--operator <op>] [--attr <k=v>] [--tsa <url>] [--tsa-hash <alg>] [--pqc-backend <...>]`
   - `verify-snapshot <snap> --public-key <pem> [--tsa-trust <pem>] [--signer-trust <pem>] [--check-revocation] [--json]`
   - `ers {create|renew-ts|renew-hash|verify} ...`
   - `check-vectors <golden-vectors.json> [--json]` (verifies all sections of the frozen golden vector file)
+
+### 7.1 Interchangeable Proof JSON Schema (`VHRPRF01`)
+
+All hashes are uppercase hex strings.
+
+- **Inclusion Proof:**
+  ```json
+  {
+    "Format": "VHRPRF01",
+    "Type": "inclusion",
+    "LeafIndex": 3,
+    "LeafPosition": 5,
+    "MmrSize": 11,
+    "Root": "HEX...",
+    "LeafHash": "HEX...",
+    "Path": ["HEX..."],
+    "Peaks": ["HEX..."],
+    "PeakIndex": 0
+  }
+  ```
+- **Consistency Proof:**
+  ```json
+  {
+    "Format": "VHRPRF01",
+    "Type": "consistency",
+    "OldSize": 4,
+    "NewSize": 11,
+    "OldRoot": "HEX...",
+    "NewRoot": "HEX...",
+    "OldPeaks": ["HEX..."],
+    "NewPeaks": ["HEX..."],
+    "ClimbHashes": ["HEX..."]
+  }
+  ```
+- **`verify-proof --json` Output:**
+  - Inclusion: `{ "Command": "verify-proof", "Type": "inclusion", "Verified": true, "LeafIndex": 3, "LeafPosition": 5, "MmrSize": 11, "ExpectedRoot": "HEX..." }`
+  - Consistency: `{ "Command": "verify-proof", "Type": "consistency", "Verified": true, "OldSize": 4, "NewSize": 11, "OldRoot": "HEX...", "NewRoot": "HEX..." }`
+
+### 7.2 Cross-Process Writer Locking
+
+When opening a `SecureLog` in **read-write** mode, implementations MUST prevent concurrent writers from opening the same directory simultaneously:
+- **.NET:** OS-level exclusive writer share (`FileShare.Read`) on `log.dat` / `log.idx` / `mmr.dat`.
+- **Rust:** OS-level non-blocking exclusive file lock (`File::try_lock()` on `mmr.dat` / `log.dat`).
+- **TypeScript (Node.js):** Atomic exclusive lockfile (`.vmmr.lock` via `O_CREAT | O_EXCL` containing PID + timestamp, released on `close()` / process exit, with stale-PID recovery when the owning process is no longer alive).
+Read-only opens (`openReadOnly`) MUST NOT acquire exclusive writer locks and MUST NOT fail when a live writer holds the lock.
