@@ -14,7 +14,7 @@ import {
   SignatureAlgorithmInfo,
   SignedSnapshot,
   SnapshotRecord,
-} from "../libs/MerkleMountainRange.TS/dist/src/index.js";
+} from "../libs/MerkleMountainRange.TS/dist/node/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");

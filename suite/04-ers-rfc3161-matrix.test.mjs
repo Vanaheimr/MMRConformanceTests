@@ -12,7 +12,7 @@ import {
   SignatureAlgorithmInfo,
   SignedSnapshot,
   SnapshotRecord,
-} from "../libs/MerkleMountainRange.TS/dist/src/index.js";
+} from "../libs/MerkleMountainRange.TS/dist/node/index.js";
 import {
   derAlgorithmIdentifier,
   derBoolean,
@@ -28,7 +28,7 @@ import {
   TAG_BIT_STRING,
   TAG_GENERALIZED_TIME,
   TAG_UTF8_STRING,
-} from "../libs/MerkleMountainRange.TS/dist/src/signing/asn1.js";
+} from "../libs/MerkleMountainRange.TS/dist/asn1/index.js";
 import { discoverImplementations } from "./adapters.mjs";
 
 const impls = discoverImplementations();
@@ -243,7 +243,7 @@ describe("04 - Cross-Implementation RFC 3161 TSA, X.509 Signer Cert & RFC 4998 E
       const tsaTrustPath = path.join(tmp, "tsa-trust.pem");
       const wrongTrustPath = path.join(tmp, "wrong-trust.pem");
 
-      signed.writeToFile(snapPath);
+      fs.writeFileSync(snapPath, signed.serialize());
       fs.writeFileSync(pubPath, signerCert.pubPem, "utf8");
       fs.writeFileSync(signerTrustPath, signerCert.certPem, "utf8");
       fs.writeFileSync(tsaTrustPath, tsa1.certPem + "\n" + tsa2.certPem, "utf8");
@@ -265,7 +265,7 @@ describe("04 - Cross-Implementation RFC 3161 TSA, X.509 Signer Cert & RFC 4998 E
       er = er.appendHashTreeRenewal(tst2, "SHA512", reducedHashtree);
 
       const erPath = path.join(tmp, "evidence.ers");
-      er.writeToFile(erPath);
+      fs.writeFileSync(erPath, er.encode());
 
       // Verify across ALL implementations (.NET, TS, Rust)
       for (const impl of impls) {

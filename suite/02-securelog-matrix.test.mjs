@@ -9,7 +9,7 @@ import {
   MerkleMountainRange,
   SecureLog,
   Sha256MmrHasher,
-} from "../libs/MerkleMountainRange.TS/dist/src/index.js";
+} from "../libs/MerkleMountainRange.TS/dist/node/index.js";
 import { discoverImplementations } from "./adapters.mjs";
 
 const impls = discoverImplementations();

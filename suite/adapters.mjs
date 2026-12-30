@@ -51,7 +51,7 @@ export function discoverImplementations() {
   }
 
   // 2) TypeScript / Node.js
-  const tsMain = path.join(REPO_ROOT, "libs/MerkleMountainRange.TS/dist/src/cli/main.js");
+  const tsMain = path.join(REPO_ROOT, "libs/MerkleMountainRange.TS/dist/cli/main.js");
   if (fs.existsSync(tsMain)) {
     impls.push(createAdapter("ts", "TypeScript / Node.js", process.execPath, [tsMain], {}));
   }

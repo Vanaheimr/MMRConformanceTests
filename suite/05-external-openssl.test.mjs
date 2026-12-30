@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { SecureLog } from "../libs/MerkleMountainRange.TS/dist/src/index.js";
+import { SecureLog } from "../libs/MerkleMountainRange.TS/dist/node/index.js";
 import { discoverImplementations, findOpenSsl } from "./adapters.mjs";
 
 const impls = discoverImplementations();
