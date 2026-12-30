@@ -1,4 +1,4 @@
-name: Conformance Nightly
+name: Nightly
 
 on:
   schedule:
