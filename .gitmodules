@@ -7,3 +7,6 @@
 [submodule "libs/MerkleMountainRange.RS"]
 	path = libs/MerkleMountainRange.RS
 	url = https://github.com/Vanaheimr/MerkleMountainRange.RS.git
+[submodule "apps/MMRValidator"]
+	path = apps/MMRValidator
+	url = https://github.com/Vanaheimr/MMRValidator.git
