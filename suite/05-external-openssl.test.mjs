@@ -48,6 +48,10 @@ describe("05 - External Tool Interoperability (OpenSSL CLI)", () => {
           "30",
           "-subj",
           "/CN=OpenSSL-MMR-Signer",
+          "-addext",
+          "basicConstraints=critical,CA:TRUE",
+          "-addext",
+          "keyUsage=critical,digitalSignature,keyCertSign",
         ]);
 
         // 2) Ed25519 key via openssl

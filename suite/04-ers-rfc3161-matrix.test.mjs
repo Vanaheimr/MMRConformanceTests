@@ -64,7 +64,7 @@ function createSelfSignedCert({ cn, notBefore, notAfter, isTsa = false, isCa = f
       derOid("2.5.29.15"), // KeyUsage: digitalSignature (bit 0 -> 0x80) [+ keyCertSign (0x04) if CA]
       derBoolean(true),
       derOctetString(
-        derWrap(TAG_BIT_STRING, new Uint8Array(isCa ? [5, 0x84] : [7, 0x80])),
+        derWrap(TAG_BIT_STRING, new Uint8Array(isCa ? [2, 0x84] : [7, 0x80])),
       ),
     ]),
   ];

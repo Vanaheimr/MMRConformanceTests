@@ -22,9 +22,10 @@ run(
   { DOTNET_CLI_TELEMETRY_OPTOUT: "1", MSBUILDDISABLENODEREUSE: "1" },
 );
 
-// 2) Build TypeScript
-const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-run(npm, ["run", "build"], path.join(root, "libs/MerkleMountainRange.TS"));
+// 2) Build TypeScript (invoke tsc via Node directly to avoid Windows npm.cmd EINVAL)
+const tsDir = path.join(root, "libs/MerkleMountainRange.TS");
+const tscBin = path.join(tsDir, "node_modules", "typescript", "bin", "tsc");
+run(process.execPath, [tscBin], tsDir);
 
 // 3) Build Rust CLI (Release)
 run("cargo", ["build", "--release", "--bin", "vmmr"], path.join(root, "libs/MerkleMountainRange.RS"));

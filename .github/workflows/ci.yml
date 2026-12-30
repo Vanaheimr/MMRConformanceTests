@@ -38,15 +38,15 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - name: Setup Node.js 26
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '26'
+          node-version: '24'
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install TypeScript devDependencies
+      - name: Install TypeScript dependencies
         working-directory: libs/MerkleMountainRange.TS
         run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
 
