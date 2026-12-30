@@ -5,13 +5,12 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { discoverImplementations, REPO_ROOT } from "./adapters.mjs";
 
-const vectors = JSON.parse(
-  fs.readFileSync(path.join(REPO_ROOT, "vectors/golden-vectors.json"), "utf8"),
-);
+const vectorsPath = path.join(REPO_ROOT, "vectors/golden-vectors.json");
+const vectors = JSON.parse(fs.readFileSync(vectorsPath, "utf8"));
 const impls = discoverImplementations();
 
 describe("01 - Golden Binary Test Vectors (All Implementations)", () => {
-  it("discovers at least .NET, TypeScript, and Rust implementations", () => {
+  it("discovers .NET, TypeScript, and Rust implementations", () => {
     const ids = impls.map((i) => i.id).sort();
     assert.deepEqual(ids, ["net", "rs", "ts"], `Expected net, rs, ts — found: ${ids.join(", ")}`);
   });
@@ -20,6 +19,20 @@ describe("01 - Golden Binary Test Vectors (All Implementations)", () => {
     for (const impl of impls) {
       const res = impl.run(["selftest"]);
       assert.equal(res.status, 0, `[${impl.id}] selftest failed:\n${res.stdout}\n${res.stderr}`);
+    }
+  });
+
+  it("all implementations verify ALL golden vector sections (positionMath, hashVectors, mmrRoots, wireFormats, hybridVector)", () => {
+    for (const impl of impls) {
+      const res = impl.runJson(["check-vectors", vectorsPath, "--json"]);
+      assert.equal(
+        res.status,
+        0,
+        `[${impl.id}] check-vectors failed:\n${res.stdout}\n${res.stderr}`,
+      );
+      assert.equal(res.json.Verified, true, `[${impl.id}] Verified should be true`);
+      assert.ok(res.json.ChecksRun >= 80, `[${impl.id}] expected >= 80 checks, got ${res.json.ChecksRun}`);
+      assert.deepEqual(res.json.Failures, [], `[${impl.id}] unexpected failures`);
     }
   });
 

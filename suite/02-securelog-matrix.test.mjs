@@ -7,6 +7,7 @@ import {
   DefaultFrameFormat,
   FileMmrStore,
   MerkleMountainRange,
+  RotatingSecureLog,
   SecureLog,
   Sha256MmrHasher,
 } from "../libs/MerkleMountainRange.TS/dist/node/index.js";
@@ -14,7 +15,101 @@ import { discoverImplementations } from "./adapters.mjs";
 
 const impls = discoverImplementations();
 
-describe("02 - SecureLog Wire Format, Tamper Detection, Legacy & Power-Loss Recovery Matrix", () => {
+describe("02 - SecureLog Wire Format, Read-Only Safety, N×N Append, Rotation & Recovery Matrix", () => {
+  it("all implementations fail cleanly on missing directories without creating empty logs (info/verify/verify-chain)", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mmr-conf-missing-"));
+    try {
+      for (const impl of impls) {
+        const missingDir = path.join(tmp, `nonexistent-${impl.id}`);
+        const rInfo = impl.run(["info", missingDir, "--json"]);
+        assert.notEqual(rInfo.status, 0, `[${impl.id}] info should fail on missing dir`);
+        assert.equal(
+          fs.existsSync(missingDir),
+          false,
+          `[${impl.id}] info must NOT create missing directory`,
+        );
+
+        const rVer = impl.run(["verify", missingDir, "--json"]);
+        assert.notEqual(rVer.status, 0, `[${impl.id}] verify should fail on missing dir`);
+        assert.equal(
+          fs.existsSync(missingDir),
+          false,
+          `[${impl.id}] verify must NOT create missing directory`,
+        );
+
+        const rChain = impl.run(["verify-chain", missingDir, "--json"]);
+        assert.notEqual(rChain.status, 0, `[${impl.id}] verify-chain should fail on missing dir`);
+        assert.equal(
+          fs.existsSync(missingDir),
+          false,
+          `[${impl.id}] verify-chain must NOT create missing directory`,
+        );
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("N×N cross-implementation SecureLog append & replay protection (each impl appends to the same log)", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mmr-conf-nxn-append-"));
+    try {
+      let expectedEntries = 0;
+      let lastRoot = "";
+
+      // Round-robin appends across .NET -> TS -> Rust (twice)
+      for (let round = 0; round < 2; round++) {
+        for (const impl of impls) {
+          const seq = round * 10 + impls.indexOf(impl);
+          const res = impl.runJson([
+            "append",
+            dir,
+            "--data",
+            `cross-entry-r${round}-${impl.id}`,
+            "--producer",
+            `prod-${impl.id}`,
+            "--seq",
+            String(seq),
+            "--json",
+          ]);
+          assert.equal(res.status, 0, `[${impl.id}] append failed: ${res.stderr}`);
+          assert.equal(res.json.LeafIndex, expectedEntries);
+          expectedEntries++;
+          assert.equal(res.json.LeafCount, expectedEntries);
+          lastRoot = res.json.Root.toUpperCase();
+
+          // Replay same (producer, seq) via EVERY other implementation -> idempotent, count unchanged!
+          const nextImpl = impls[(impls.indexOf(impl) + 1) % impls.length];
+          const dup = nextImpl.runJson([
+            "append",
+            dir,
+            "--data",
+            `cross-entry-r${round}-${impl.id}`,
+            "--producer",
+            `prod-${impl.id}`,
+            "--seq",
+            String(seq),
+            "--json",
+          ]);
+          assert.equal(dup.status, 0, `[${nextImpl.id}] idempotent replay failed: ${dup.stderr}`);
+          assert.equal(dup.json.LeafIndex, expectedEntries - 1);
+          assert.equal(dup.json.LeafCount, expectedEntries);
+          assert.equal(dup.json.Root.toUpperCase(), lastRoot);
+        }
+      }
+
+      // Every implementation verifies identical final root
+      for (const impl of impls) {
+        const ver = impl.runJson(["--json", "verify", dir]);
+        assert.equal(ver.status, 0, `[${impl.id}] final verify failed: ${ver.stderr}`);
+        assert.equal(ver.json.Verified, true);
+        assert.equal(ver.json.EntriesChecked, expectedEntries);
+        assert.equal(ver.json.RecomputedRoot.toUpperCase(), lastRoot);
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("all implementations detect 1-bit tampering in log.dat and mmr.dat identically", () => {
     for (const targetFile of ["log.dat", "mmr.dat"]) {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), `mmr-conf-tamper-${targetFile}-`));
@@ -39,8 +134,16 @@ describe("02 - SecureLog Wire Format, Tamper Detection, Legacy & Power-Loss Reco
         // Every implementation must reject with exit code 1 and Verified=false
         for (const impl of impls) {
           const r = impl.runJson(["--json", "verify", dir]);
-          assert.equal(r.status, 1, `[${impl.id}] did not return exit code 1 on tampered ${targetFile}`);
-          assert.equal(r.json.Verified, false, `[${impl.id}] Verified should be false on tampered ${targetFile}`);
+          assert.equal(
+            r.status,
+            1,
+            `[${impl.id}] did not return exit code 1 on tampered ${targetFile}`,
+          );
+          assert.equal(
+            r.json.Verified,
+            false,
+            `[${impl.id}] Verified should be false on tampered ${targetFile}`,
+          );
         }
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });
@@ -76,9 +179,7 @@ describe("02 - SecureLog Wire Format, Tamper Detection, Legacy & Power-Loss Reco
     }
   });
 
-  it("all implementations perform identical 3-file power-loss recovery", () => {
-    // Prepare a snapshot of a crashed directory where log.idx is truncated mid-record
-    // and mmr.dat has an incomplete peak rollup, then let EACH implementation recover its own copy!
+  it("all implementations perform identical 3-file power-loss recovery (incl. truncated payload) with --recover without mutating on read-only verify", () => {
     const templateDir = fs.mkdtempSync(path.join(os.tmpdir(), "mmr-conf-crash-tpl-"));
     try {
       let rootAt3;
@@ -88,7 +189,10 @@ describe("02 - SecureLog Wire Format, Tamper Detection, Legacy & Power-Loss Reco
           log.append(`ok-${i}`, { producerId: "cp1", producerSequence: BigInt(i) });
         }
         rootAt3 = Buffer.from(log.computeRoot()).toString("hex").toUpperCase();
-        log.append("uncommitted-4", { producerId: "cp1", producerSequence: 3n });
+        log.append("uncommitted-4-with-longer-payload", {
+          producerId: "cp1",
+          producerSequence: 3n,
+        });
         log.close();
       }
       // Simulate crash: log.idx truncated to 3*8 + 3 partial bytes, mmr.dat has 17 extra trailing bytes
@@ -101,7 +205,24 @@ describe("02 - SecureLog Wire Format, Tamper Detection, Legacy & Power-Loss Reco
           for (const f of ["mmr.dat", "log.dat", "log.idx", "producers.idx"]) {
             fs.copyFileSync(path.join(templateDir, f), path.join(copyDir, f));
           }
-          const ver = impl.runJson(["--json", "verify", copyDir]);
+          const origMmrLen = fs.statSync(path.join(copyDir, "mmr.dat")).size;
+          const origIdxLen = fs.statSync(path.join(copyDir, "log.idx")).size;
+
+          // Read-only verify MUST NOT mutate files on disk
+          impl.run(["--json", "verify", copyDir]);
+          assert.equal(
+            fs.statSync(path.join(copyDir, "mmr.dat")).size,
+            origMmrLen,
+            `[${impl.id}] read-only verify mutated mmr.dat`,
+          );
+          assert.equal(
+            fs.statSync(path.join(copyDir, "log.idx")).size,
+            origIdxLen,
+            `[${impl.id}] read-only verify mutated log.idx`,
+          );
+
+          // Explicit --recover performs identical 3-file recovery
+          const ver = impl.runJson(["--json", "verify", copyDir, "--recover"]);
           assert.equal(ver.status, 0, `[${impl.id}] recovery verify failed: ${ver.stderr}`);
           assert.equal(ver.json.Verified, true);
           assert.equal(ver.json.EntriesChecked, 3, `[${impl.id}] recovered entry count`);
@@ -110,8 +231,76 @@ describe("02 - SecureLog Wire Format, Tamper Detection, Legacy & Power-Loss Reco
           fs.rmSync(copyDir, { recursive: true, force: true });
         }
       }
+
+      // Also test truncated payload in log.dat (while log.idx & mmr.dat have 4 entries)
+      const truncTpl = fs.mkdtempSync(path.join(os.tmpdir(), "mmr-conf-trunc-payload-"));
+      try {
+        let rootAt3b;
+        {
+          const log = SecureLog.open(truncTpl);
+          for (let i = 0; i < 3; i++) log.append(`ok-p-${i}`);
+          rootAt3b = Buffer.from(log.computeRoot()).toString("hex").toUpperCase();
+          log.append("this-payload-gets-cut-in-half-mid-write");
+          log.close();
+        }
+        const logPath = path.join(truncTpl, "log.dat");
+        fs.truncateSync(logPath, fs.statSync(logPath).size - 10);
+
+        for (const impl of impls) {
+          const cDir = fs.mkdtempSync(path.join(os.tmpdir(), `mmr-conf-trunc-${impl.id}-`));
+          try {
+            for (const f of ["mmr.dat", "log.dat", "log.idx"]) {
+              fs.copyFileSync(path.join(truncTpl, f), path.join(cDir, f));
+            }
+            const ver = impl.runJson(["--json", "verify", cDir, "--recover"]);
+            assert.equal(
+              ver.status,
+              0,
+              `[${impl.id}] truncated-payload recovery failed: ${ver.stderr}`,
+            );
+            assert.equal(ver.json.Verified, true);
+            assert.equal(ver.json.EntriesChecked, 3);
+            assert.equal(ver.json.RecomputedRoot.toUpperCase(), rootAt3b);
+          } finally {
+            fs.rmSync(cDir, { recursive: true, force: true });
+          }
+        }
+      } finally {
+        fs.rmSync(truncTpl, { recursive: true, force: true });
+      }
     } finally {
       fs.rmSync(templateDir, { recursive: true, force: true });
+    }
+  });
+
+  it("all implementations verify RotatingSecureLog chains and reject middle-segment deletion", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mmr-conf-rot-"));
+    try {
+      const rot = RotatingSecureLog.open(dir, { policy: { maxEntriesPerSegment: 3 } });
+      for (let i = 0; i < 8; i++) rot.append(`rot-entry-${i}`);
+      rot.close();
+
+      // All implementations verify intact 3-segment chain
+      for (const impl of impls) {
+        const res = impl.runJson(["verify-chain", dir, "--json"]);
+        assert.equal(res.status, 0, `[${impl.id}] verify-chain failed: ${res.stderr}`);
+        assert.equal(res.json.Verified, true);
+        assert.ok(res.json.SegmentCount >= 3);
+      }
+
+      // Delete middle segment seg-000001 -> EVERY implementation MUST reject!
+      fs.rmSync(path.join(dir, "seg-000001"), { recursive: true, force: true });
+      for (const impl of impls) {
+        const res = impl.runJson(["verify-chain", dir, "--json"]);
+        assert.equal(
+          res.status,
+          1,
+          `[${impl.id}] failed to reject middle-segment deletion in RotatingSecureLog!`,
+        );
+        assert.equal(res.json.Verified, false);
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 });

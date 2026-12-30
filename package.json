@@ -10,6 +10,7 @@
     "build-all": "node scripts/build-all.mjs",
     "generate-vectors": "node scripts/generate-vectors.mjs",
     "test": "node --test suite/*.test.mjs",
+    "fuzz": "node --test suite/06-differential-fuzz.test.mjs",
     "bench": "node suite/benchmarks.mjs"
   },
   "engines": {

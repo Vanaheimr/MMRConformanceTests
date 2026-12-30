@@ -12,7 +12,7 @@ const openssl = findOpenSsl();
 
 describe("05 - External Tool Interoperability (OpenSSL CLI)", () => {
   it(
-    "all implementations load OpenSSL-generated keys & X.509 certificates and cross-verify",
+    "all implementations load OpenSSL-generated classical keys (ECDSA P-256/P-384/P-521, Ed25519, Ed448) & X.509 certificates and cross-verify",
     { skip: !openssl && "openssl CLI not found on PATH" },
     () => {
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mmr-conf-openssl-"));
@@ -22,94 +22,138 @@ describe("05 - External Tool Interoperability (OpenSSL CLI)", () => {
         for (let i = 0; i < 5; i++) log.append(`openssl-event-${i}`);
         log.close();
 
-        // 1) ECDSA P-256 key + self-signed X.509 cert via openssl
-        const ecPriv = path.join(tmp, "ec.pem");
-        const ecPub = path.join(tmp, "ec.pub.pem");
-        const ecCert = path.join(tmp, "ec.cert.pem");
-        execFileSync("openssl", [
-          "genpkey",
-          "-algorithm",
-          "EC",
-          "-pkeyopt",
-          "ec_paramgen_curve:prime256v1",
-          "-out",
-          ecPriv,
-        ]);
-        execFileSync("openssl", ["pkey", "-in", ecPriv, "-pubout", "-out", ecPub]);
-        execFileSync("openssl", [
-          "req",
-          "-new",
-          "-x509",
-          "-key",
-          ecPriv,
-          "-out",
-          ecCert,
-          "-days",
-          "30",
-          "-subj",
-          "/CN=OpenSSL-MMR-Signer",
-          "-addext",
-          "basicConstraints=critical,CA:TRUE",
-          "-addext",
-          "keyUsage=critical,digitalSignature,keyCertSign",
-        ]);
+        const cases = [
+          {
+            alg: "ecdsa-p256",
+            genArgs: ["genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:prime256v1"],
+            withCert: true,
+          },
+          {
+            alg: "ecdsa-p384",
+            genArgs: ["genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:secp384r1"],
+            withCert: false,
+          },
+          {
+            alg: "ecdsa-p521",
+            genArgs: ["genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:secp521r1"],
+            withCert: false,
+          },
+          {
+            alg: "ed25519",
+            genArgs: ["genpkey", "-algorithm", "ED25519"],
+            withCert: false,
+          },
+          {
+            alg: "ed448",
+            genArgs: ["genpkey", "-algorithm", "ED448"],
+            withCert: false,
+          },
+        ];
 
-        // 2) Ed25519 key via openssl
-        const edPriv = path.join(tmp, "ed25519.pem");
-        const edPub = path.join(tmp, "ed25519.pub.pem");
-        execFileSync("openssl", ["genpkey", "-algorithm", "ED25519", "-out", edPriv]);
-        execFileSync("openssl", ["pkey", "-in", edPriv, "-pubout", "-out", edPub]);
+        for (const c of cases) {
+          const priv = path.join(tmp, `${c.alg}.pem`);
+          const pub = path.join(tmp, `${c.alg}.pub.pem`);
+          const cert = path.join(tmp, `${c.alg}.cert.pem`);
 
-        for (const producer of impls) {
-          const snapEc = path.join(tmp, `openssl-ec-${producer.id}.snap`);
-          producer.runOk([
-            "sign",
-            logDir,
-            "--algorithm",
-            "ecdsa-p256",
-            "--key",
-            ecPriv,
-            "--cert",
-            ecCert,
-            "--out",
-            snapEc,
-          ]);
-
-          const snapEd = path.join(tmp, `openssl-ed-${producer.id}.snap`);
-          producer.runOk([
-            "sign",
-            logDir,
-            "--algorithm",
-            "ed25519",
-            "--key",
-            edPriv,
-            "--out",
-            snapEd,
-          ]);
-
-          for (const consumer of impls) {
-            const rEc = consumer.runJson([
-              "verify-snapshot",
-              "--json",
-              snapEc,
-              "--public-key",
-              ecPub,
-              "--signer-trust",
-              ecCert,
+          execFileSync("openssl", [...c.genArgs, "-out", priv]);
+          execFileSync("openssl", ["pkey", "-in", priv, "-pubout", "-out", pub]);
+          if (c.withCert) {
+            execFileSync("openssl", [
+              "req",
+              "-new",
+              "-x509",
+              "-key",
+              priv,
+              "-out",
+              cert,
+              "-days",
+              "30",
+              "-subj",
+              `/CN=OpenSSL-MMR-${c.alg}`,
+              "-addext",
+              "basicConstraints=critical,CA:TRUE",
+              "-addext",
+              "keyUsage=critical,digitalSignature,keyCertSign",
             ]);
-            assert.equal(rEc.status, 0, `[openssl EC] ${producer.id} -> ${consumer.id}: ${rEc.stderr}`);
-            assert.equal(rEc.json.Verified, true);
-            assert.equal(rEc.json.SignerCertificateTrusted, true);
+          }
 
-            const rEd = consumer.runJson([
-              "verify-snapshot",
-              "--json",
-              snapEd,
-              "--public-key",
-              edPub,
-            ]);
-            assert.equal(rEd.status, 0, `[openssl Ed25519] ${producer.id} -> ${consumer.id}: ${rEd.stderr}`);
-            assert.equal(rEd.json.Verified, true);
+          for (const producer of impls) {
+            const snap = path.join(tmp, `openssl-${c.alg}-${producer.id}.snap`);
+            const signArgs = [
+              "sign",
+              logDir,
+              "--algorithm",
+              c.alg,
+              "--key",
+              priv,
+              "--out",
+              snap,
+            ];
+            if (c.withCert) signArgs.push("--cert", cert);
+            producer.runOk(signArgs);
+
+            for (const consumer of impls) {
+              const verifyArgs = ["verify-snapshot", "--json", snap, "--public-key", pub];
+              if (c.withCert) verifyArgs.push("--signer-trust", cert);
+              const r = consumer.runJson(verifyArgs);
+              assert.equal(
+                r.status,
+                0,
+                `[openssl ${c.alg}] ${producer.id} -> ${consumer.id}: ${r.stderr}`,
+              );
+              assert.equal(r.json.Verified, true);
+              if (c.withCert) assert.equal(r.json.SignerCertificateTrusted, true);
+            }
+          }
+        }
+      } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it(
+    "all implementations load OpenSSL 3.5+ PQC keys (ML-DSA-65, SLH-DSA-SHA2-128f) and cross-verify",
+    {
+      skip:
+        (!openssl && "openssl CLI not found on PATH") ||
+        (!openssl.supportsPqc && `OpenSSL 3.5+ required (found ${openssl.version})`),
+    },
+    () => {
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mmr-conf-openssl-pqc-"));
+      try {
+        const logDir = path.join(tmp, "log");
+        const log = SecureLog.open(logDir);
+        for (let i = 0; i < 4; i++) log.append(`openssl-pqc-${i}`);
+        log.close();
+
+        for (const [alg, osslAlg] of [
+          ["ml-dsa-65", "ML-DSA-65"],
+          ["slh-dsa-sha2-128f", "SLH-DSA-SHA2-128f"],
+        ]) {
+          const priv = path.join(tmp, `${alg}.pem`);
+          const pub = path.join(tmp, `${alg}.pub.pem`);
+          execFileSync("openssl", ["genpkey", "-algorithm", osslAlg, "-out", priv]);
+          execFileSync("openssl", ["pkey", "-in", priv, "-pubout", "-out", pub]);
+
+          for (const producer of impls) {
+            const snap = path.join(tmp, `${alg}-${producer.id}.snap`);
+            producer.runOk(["sign", logDir, "--algorithm", alg, "--key", priv, "--out", snap]);
+            for (const consumer of impls) {
+              const r = consumer.runJson([
+                "verify-snapshot",
+                "--json",
+                snap,
+                "--public-key",
+                pub,
+              ]);
+              assert.equal(
+                r.status,
+                0,
+                `[openssl ${osslAlg}] ${producer.id} -> ${consumer.id}: ${r.stderr}`,
+              );
+              assert.equal(r.json.Verified, true);
+            }
           }
         }
       } finally {

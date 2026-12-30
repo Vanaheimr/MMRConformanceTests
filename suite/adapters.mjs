@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +8,7 @@ export const REPO_ROOT = path.resolve(__dirname, "..");
 
 const IS_WIN = process.platform === "win32";
 
-export const ALL_ALGORITHMS = [
+export const STANDALONE_ALGORITHMS = [
   "ecdsa-p256",
   "ecdsa-p384",
   "ecdsa-p521",
@@ -24,6 +24,19 @@ export const ALL_ALGORITHMS = [
   "slh-dsa-sha2-256s",
   "slh-dsa-sha2-256f",
 ];
+
+export const HYBRID_ALGORITHMS = [
+  "hybrid-ed25519-ml-dsa-44",
+  "hybrid-ecdsa-p256-ml-dsa-44",
+  "hybrid-ed25519-ml-dsa-65",
+  "hybrid-ecdsa-p384-ml-dsa-65",
+  "hybrid-ed448-ml-dsa-87",
+  "hybrid-ecdsa-p521-ml-dsa-87",
+  "hybrid-ed25519-slh-dsa-sha2-128f",
+  "hybrid-ecdsa-p256-slh-dsa-sha2-128f",
+];
+
+export const ALL_ALGORITHMS = [...STANDALONE_ALGORITHMS, ...HYBRID_ALGORITHMS];
 
 /**
  * Discovers the CLI command + base arguments for each implementation.
@@ -68,6 +81,20 @@ export function discoverImplementations() {
   return impls;
 }
 
+function parseJsonResult(id, r) {
+  let json = null;
+  if (r.stdout.trim().length > 0) {
+    try {
+      json = JSON.parse(r.stdout);
+    } catch (err) {
+      throw new Error(
+        `[${id}] invalid JSON output (rc=${r.status}): ${err.message}\nSTDOUT:\n${r.stdout}\nSTDERR:\n${r.stderr}`,
+      );
+    }
+  }
+  return { ...r, json };
+}
+
 function createAdapter(id, label, command, baseArgs, extraEnv) {
   return {
     id,
@@ -97,18 +124,49 @@ function createAdapter(id, label, command, baseArgs, extraEnv) {
       return r;
     },
     runJson(args, options = {}) {
-      const r = this.run(args, options);
-      let json = null;
-      if (r.stdout.trim().length > 0) {
-        try {
-          json = JSON.parse(r.stdout);
-        } catch (err) {
-          throw new Error(
-            `[${id}] invalid JSON output (rc=${r.status}): ${err.message}\nSTDOUT:\n${r.stdout}\nSTDERR:\n${r.stderr}`,
-          );
-        }
+      return parseJsonResult(id, this.run(args, options));
+    },
+    runAsync(args, options = {}) {
+      return new Promise((resolve, reject) => {
+        execFile(
+          command,
+          [...baseArgs, ...args],
+          {
+            encoding: "utf8",
+            env: { ...process.env, ...extraEnv },
+            timeout: options.timeoutMs ?? 120_000,
+            maxBuffer: 16 * 1024 * 1024,
+          },
+          (err, stdout, stderr) => {
+            if (err && typeof err.code !== "number") {
+              // Real spawn error (ENOENT, timeout kill, etc.)
+              if (err.killed || err.signal) {
+                reject(err);
+                return;
+              }
+            }
+            const status = err ? (typeof err.code === "number" ? err.code : 1) : 0;
+            resolve({
+              status,
+              stdout: stdout ?? "",
+              stderr: stderr ?? "",
+            });
+          },
+        );
+      });
+    },
+    async runOkAsync(args, options = {}) {
+      const r = await this.runAsync(args, options);
+      if (r.status !== 0) {
+        throw new Error(
+          `[${id}] exited with ${r.status} for args ${JSON.stringify(args)}\nSTDOUT:\n${r.stdout}\nSTDERR:\n${r.stderr}`,
+        );
       }
-      return { ...r, json };
+      return r;
+    },
+    async runJsonAsync(args, options = {}) {
+      const r = await this.runAsync(args, options);
+      return parseJsonResult(id, r);
     },
   };
 }
@@ -116,5 +174,31 @@ function createAdapter(id, label, command, baseArgs, extraEnv) {
 export function findOpenSsl() {
   const res = spawnSync("openssl", ["version"], { encoding: "utf8" });
   if (res.error || res.status !== 0) return null;
-  return { version: (res.stdout ?? "").trim() };
+  const version = (res.stdout ?? "").trim();
+  const match = version.match(/OpenSSL\s+(\d+)\.(\d+)/i);
+  const major = match ? Number(match[1]) : 0;
+  const minor = match ? Number(match[2]) : 0;
+  return {
+    version,
+    major,
+    minor,
+    supportsPqc: major > 3 || (major === 3 && minor >= 5),
+  };
+}
+
+/**
+ * Simple concurrency-bounded parallel map helper.
+ */
+export async function mapWithConcurrency(items, concurrency, fn) {
+  const results = new Array(items.length);
+  let nextIdx = 0;
+  async function worker() {
+    while (nextIdx < items.length) {
+      const i = nextIdx++;
+      results[i] = await fn(items[i], i);
+    }
+  }
+  const count = Math.min(concurrency, items.length);
+  await Promise.all(Array.from({ length: count }, () => worker()));
+  return results;
 }

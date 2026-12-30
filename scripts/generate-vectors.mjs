@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -6,11 +5,13 @@ import { fileURLToPath } from "node:url";
 import {
   EvidenceRecord,
   InMemoryMmrStore,
+  LocalSignerFactory,
   MerkleMountainRange,
   MmrPosition,
   SecureLog,
   SegmentGenesisAnchor,
   Sha256MmrHasher,
+  SignatureAlgorithm,
   SignatureAlgorithmInfo,
   SignedSnapshot,
   SnapshotRecord,
@@ -157,9 +158,23 @@ const er = new EvidenceRecord(
   [EvidenceRecord.oidForHashAlg("SHA256"), EvidenceRecord.oidForHashAlg("SHA512")],
 );
 
+// 6) Frozen Hybrid Signature Vector (Ed25519 + ML-DSA-65, VHRHYB01)
+const hybridSigner = LocalSignerFactory.generate(SignatureAlgorithm.HybridEd25519MlDsa65);
+const hybridMsg = snapRecord.toCanonicalBytes();
+const hybridSig = hybridSigner.sign(hybridMsg);
+const hybridVector = {
+  algorithm: "hybrid-ed25519-ml-dsa-65",
+  algorithmOid: SignatureAlgorithmInfo.getOid(SignatureAlgorithm.HybridEd25519MlDsa65),
+  messageHex: hex(hybridMsg),
+  publicKeyPem: LocalSignerFactory.exportPublicKeyPem(hybridSigner),
+  signatureHex: hex(hybridSig),
+};
+hybridSigner.close?.();
+
 const vectors = {
-  schemaVersion: 1,
-  description: "Frozen deterministic golden test vectors for Vanaheimr Merkle Mountain Range conformance testing.",
+  schemaVersion: 2,
+  description:
+    "Frozen golden test vectors for Vanaheimr Merkle Mountain Range conformance testing (incl. VHRHYB01 hybrid signature).",
   positionMath,
   hashVectors,
   mmrRoots,
@@ -170,8 +185,9 @@ const vectors = {
     signedSnapshotHex: hex(dummySigned.serialize()),
     evidenceRecordDerHex: hex(er.encode()),
   },
+  hybridVector,
 };
 
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, JSON.stringify(vectors, null, 2) + "\n", "utf8");
-console.log(`Wrote golden vectors to ${outPath}`);
+console.log(`Wrote golden vectors (schema v${vectors.schemaVersion}) to ${outPath}`);

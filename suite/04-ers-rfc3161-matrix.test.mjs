@@ -168,7 +168,7 @@ function issueMockTsaToken(tsa, hash, hashAlg, genTime, serial) {
 }
 
 describe("04 - Cross-Implementation RFC 3161 TSA, X.509 Signer Cert & RFC 4998 ERS Verification", () => {
-  it("all implementations identically verify a signed snapshot with embedded RFC 3161 token, signer cert trust anchor, and multi-chain RFC 4998 EvidenceRecord", () => {
+  it("all implementations identically verify a signed snapshot with embedded RFC 3161 token, signer cert trust anchor, multi-chain ERS, global --json ordering, and fail-closed revocation", () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mmr-conf-ers-"));
     try {
       const now = Date.now();
@@ -303,8 +303,9 @@ describe("04 - Cross-Implementation RFC 3161 TSA, X.509 Signer Cert & RFC 4998 E
         assert.equal(vsBad.status, 1, `[${impl.id}] accepted untrusted signer cert`);
         assert.equal(vsBad.json.Verified, false);
 
-        // 3) ers verify with valid --tsa-trust
+        // 3) ers verify with global --json BEFORE 'ers' subcommand (tests flag-position invariance!)
         const ev = impl.runJson([
+          "--json",
           "ers",
           "verify",
           erPath,
@@ -312,12 +313,11 @@ describe("04 - Cross-Implementation RFC 3161 TSA, X.509 Signer Cert & RFC 4998 E
           snapPath,
           "--tsa-trust",
           tsaTrustPath,
-          "--json",
         ]);
         assert.equal(
           ev.status,
           0,
-          `[${impl.id}] ers verify failed:\n${ev.stdout}\n${ev.stderr}`,
+          `[${impl.id}] --json ers verify failed:\n${ev.stdout}\n${ev.stderr}`,
         );
         assert.equal(ev.json.Verified, true);
         assert.equal(ev.json.ChainCount, 2);
@@ -336,6 +336,24 @@ describe("04 - Cross-Implementation RFC 3161 TSA, X.509 Signer Cert & RFC 4998 E
         ]);
         assert.equal(evBad.status, 1, `[${impl.id}] accepted untrusted TSA anchor in ERS`);
         assert.equal(evBad.json.Verified, false);
+
+        // 5) TS and Rust MUST fail-closed on --check-revocation (never silently ignore!)
+        if (impl.id === "ts" || impl.id === "rs") {
+          const revRes = impl.run([
+            "verify-snapshot",
+            snapPath,
+            "--public-key",
+            pubPath,
+            "--signer-trust",
+            signerTrustPath,
+            "--check-revocation",
+          ]);
+          assert.notEqual(
+            revRes.status,
+            0,
+            `[${impl.id}] --check-revocation must fail-closed instead of silently passing`,
+          );
+        }
       }
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
